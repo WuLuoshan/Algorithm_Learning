@@ -7,10 +7,11 @@ import torch
 
 import os
 os.environ['KMP_DUPLICATE_LIB_OK']='True'
-class Hoverboard(gymnasium.Wrapper):
+
+class ENV_Pendulum(gymnasium.Wrapper):
     
     def __init__(self):
-        env = gymnasium.make('CartPole-v1', render_mode='rgb_array')
+        env = gymnasium.make('Pendulum-v1', render_mode='rgb_array')
         super().__init__(env)
         self.env = env
         self.step_n = 0
@@ -20,19 +21,15 @@ class Hoverboard(gymnasium.Wrapper):
         state, _ = self.env.reset()
         self.step_n = 0
         return state
-        pass
 
     def Step(self, action):
-        state, reward, terminated, truncated, info = self.env.step(action)
+        state, reward, terminated, truncated, info = self.env.step([action * 2])
         over = terminated or truncated
+        reward = (reward + 8) / 8
         self.step_n += 1
         if self.step_n >= 200:
             over = True
-        if over and self.step_n < 200:
-            reward = -1000
-
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -57,9 +54,8 @@ class Hoverboard(gymnasium.Wrapper):
         state = self.Reset()
         over = False
         while not over:
-            action = model(torch.FloatTensor(state).reshape(1, 4)).argmax().item()
-            if random.random() < 0.1:
-                action = self.env.action_space.sample()
+            action = model(torch.FloatTensor(state).reshape(1, 3)).item()
+            action += random.normalvariate(mu=0, sigma=0.2)
             next_state, reward, over = self.Step(action)
             data.append((state, action, reward, next_state, over))
             reward_sum += reward
@@ -68,7 +64,8 @@ class Hoverboard(gymnasium.Wrapper):
                 display.clear_output(wait=True)
                 self.Show()
         return data, reward_sum
-        pass
+    
+    pass 
 
 class Pool:
 
@@ -78,15 +75,12 @@ class Pool:
 
     def __len__(self):
         return len(self.pool)
-        pass
 
     def __getitem__(self, i):
         return self.pool[i]
-        pass
 
 
     def Update(self,model, env):
-        
         old_len = len(self.pool)
         while len(self.pool) - old_len < 200:
             self.pool.extend(env.Play(model)[0])
@@ -101,7 +95,8 @@ class Pool:
         next_state = torch.FloatTensor([i[3] for i in data]).reshape(-1, 3)
         over = torch.FloatTensor([i[4] for i in data]).reshape(-1, 1)
         return state, action, reward, next_state, over
-        pass
+    
+    pass
 
 class Help_Function:
 
@@ -115,32 +110,26 @@ class Help_Function:
         for param in model.parameters():
             param.requires_grad_(value)
         pass
-
-    def Get_Prob_Entropy(model, state):
-        prob = model(torch.FloatTensor(state).reshape(-1, 4))
-        entropy = prob * (prob + 1e-8).log()
-        entropy = -entropy.sum(dim=1, keepdim=True)
-        return prob, entropy
-        pass
+    
+    pass
 
 class Action_Network(torch.nn.Module):
 
     def __init__(self):
         super().__init__()
         self.fc = torch.nn.Sequential(
-            torch.nn.Linear(4, 64),
+            torch.nn.Linear(3, 64),
             torch.nn.ReLU(),
             torch.nn.Linear(64, 64),
             torch.nn.ReLU(),
-            torch.nn.Linear(64, 2),
-            torch.nn.Softmax(dim=1),
+            torch.nn.Linear(64, 1),
+            torch.nn.Tanh(),
         )
-        self.optimizer = torch.optim.Adam(self.parameters(), lr=2e-4)
+        self.optimizer = torch.optim.Adam(self.parameters(), lr=5e-4)
         pass
     
     def forward(self, state):
         return self.fc(state)
-        pass
 
     def Train(self,state,model_critic):
         Help_Function.Requires_Grad(self, True)
@@ -152,4 +141,83 @@ class Action_Network(torch.nn.Module):
         self.optimizer.zero_grad()
         Help_Function.Requires_Grad(self, False)
         return loss.item()
+    
+    pass
+
+class Critic_Network(torch.nn.Module):
+
+    def __init__(self):
+        super().__init__()
+        self.fc = torch.nn.Sequential(
+            torch.nn.Linear(4, 64),
+            torch.nn.ReLU(),
+            torch.nn.Linear(64, 64),
+            torch.nn.ReLU(),
+            torch.nn.Linear(64, 1),
+        )
+        self.optimizer = torch.optim.Adam(self.parameters(), lr=5e-3)
         pass
+
+    def forward(self, state):
+        return self.fc(state)
+
+    def Train(self, state, action, reward, next_state, over, model_action_delay, model_critic_delay):
+        Help_Function.Requires_Grad(self, True)
+        input = torch.cat([state, action], dim=1)
+        value = self(input)
+        with torch.no_grad():
+            next_action = model_action_delay(next_state)
+            next_input = torch.cat([next_state, next_action], dim=1)
+            target = model_critic_delay(next_input)
+        target = reward + 0.99 * target * (1 - over)
+        loss = torch.nn.functional.mse_loss(value, target)
+        loss.backward()
+        self.optimizer.step()
+        self.optimizer.zero_grad()
+        Help_Function.Requires_Grad(self, False)
+        return loss.item(), value.mean().item()
+    
+    pass
+
+class DDPG_Agent:
+
+    def __init__(self):
+        self.model_action = Action_Network()
+        self.model_action_delay = Action_Network()
+        self.model_critic = Critic_Network()
+        self.model_critic_delay = Critic_Network()
+        self.model_action_delay.load_state_dict(self.model_action.state_dict())
+        self.model_critic_delay.load_state_dict(self.model_critic.state_dict())
+        pass
+
+    def Train(self, pool, env):
+        self.model_action.train()
+        self.model_critic.train()
+        for epoch in range(200):
+            pool.Update(self.model_action, env)
+            for i in range(200):
+                state, action, reward, next_state, over = pool.Sample()
+                self.model_action.Train(state, self.model_critic)
+                _, value = self.model_critic. Train(state, action, reward, next_state, over, self.model_action_delay, self.model_critic_delay)
+                Help_Function.Soft_Update(self.model_action, self.model_action_delay)
+                Help_Function.Soft_Update(self.model_critic, self.model_critic_delay)
+            if epoch % 20 == 0:
+                test_result = sum([env.Play(self.model_action)[-1] for _ in range(20)]) / 20
+                print(epoch, len(pool), value, test_result)
+        pass
+
+    pass
+
+def main():
+    env = ENV_Pendulum()
+    env.Reset()
+    pool = Pool()
+    model = DDPG_Agent()
+    pool.Update(model.model_action, env)
+    model.Train(pool,env)
+    env.Play(model.model_action, show=True)
+    pass
+
+if __name__ == '__main__':
+    main()
+    pass

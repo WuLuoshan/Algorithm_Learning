@@ -21,7 +21,6 @@ class ENV_CartPole(gymnasium.Wrapper):
         state, _ = self.env.reset()
         self.step_n = 0
         return state
-        pass
 
     def Step(self, action):
         state, reward, terminated, truncated, info = self.env.step(action)
@@ -33,7 +32,6 @@ class ENV_CartPole(gymnasium.Wrapper):
             reward = -1000
 
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -79,7 +77,8 @@ class ENV_CartPole(gymnasium.Wrapper):
         next_states = torch.FloatTensor(next_states).reshape(-1, 4)
         overs = torch.LongTensor(overs).reshape(-1, 1)
         return states, actions, rewards, next_states, overs, rewards.sum().item()
-        pass
+    
+    pass
 
 class Action_Network(torch.nn.Module):
 
@@ -97,7 +96,6 @@ class Action_Network(torch.nn.Module):
         state = torch.nn.functional.relu(self.fc2(state))
         state = self.softmax(self.fc3(state))
         return state
-        pass
 
     def Train(self, state, action, value):
         for param in self.parameters():
@@ -123,7 +121,8 @@ class Action_Network(torch.nn.Module):
         for param in self.parameters():
             param.requires_grad_(False)
         return loss.item()
-        pass
+    
+    pass
 
 class Critic_Network(torch.nn.Module):
 
@@ -140,7 +139,6 @@ class Critic_Network(torch.nn.Module):
         state = torch.nn.functional.relu(self.fc2(state))
         state = self.fc3(state)
         return state
-        pass
 
     def Train(self, state, reward, next_state, over):
         for param in self.parameters():
@@ -157,7 +155,8 @@ class Critic_Network(torch.nn.Module):
         for param in self.parameters():
             param.requires_grad_(False)
         return (target - value).detach()
-        pass
+    
+    pass
 
 class PPO_Agent:
 
@@ -180,6 +179,8 @@ class PPO_Agent:
                 test_result = sum([env.Play(self.model_action, False)[-1] for _ in range(20)]) / 20
                 print(f'Epoch {epoch} Loss {loss:.4f} Test result {test_result}') 
         pass
+
+    pass
 
 def main():
     env = ENV_CartPole()

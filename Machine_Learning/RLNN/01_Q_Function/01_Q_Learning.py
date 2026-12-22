@@ -19,7 +19,6 @@ class ENV_FrozenLake(gymnasium.Wrapper):
     def Reset(self):
         state, _ = self.env.reset()
         return state
-        pass
 
     def Step(self, action):
         state, reward, terminated, truncated, _ = self.env.step(action)
@@ -29,7 +28,6 @@ class ENV_FrozenLake(gymnasium.Wrapper):
         if over and reward == 0:
             reward = -100
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -65,7 +63,8 @@ class ENV_FrozenLake(gymnasium.Wrapper):
                 display.clear_output(wait=True)
                 self.Show()
         return data, reward_sum
-        pass
+    
+    pass
 
 class Pool:
 
@@ -76,12 +75,9 @@ class Pool:
 
     def __len__(self):
         return len(self.pool)
-        pass
-
+    
     def __getitem__(self, i):
         return self.pool[i]
-        pass
-
 
     def Update(self,Q):
         old_len = len(self.pool)
@@ -92,7 +88,8 @@ class Pool:
 
     def Sample(self):
         return random.choice(self.pool)
-        pass
+    
+    pass
 
 def main():
     env = ENV_FrozenLake()

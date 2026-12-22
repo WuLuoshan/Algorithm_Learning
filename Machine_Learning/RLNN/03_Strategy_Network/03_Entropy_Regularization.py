@@ -21,7 +21,6 @@ class ENV_CartPole(gymnasium.Wrapper):
         state, _ = self.env.reset()
         self.step_n = 0
         return state
-        pass
 
     def Step(self, action):
         state, reward, terminated, truncated, info = self.env.step(action)
@@ -33,7 +32,6 @@ class ENV_CartPole(gymnasium.Wrapper):
             reward = -1000
 
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -73,7 +71,8 @@ class ENV_CartPole(gymnasium.Wrapper):
         actions = torch.LongTensor(actions).reshape(-1, 1)
         rewards = torch.FloatTensor(rewards).reshape(-1, 1)
         return states, actions, rewards, rewards.sum().item()
-        pass
+        
+    pass
 
 class ReNetwork(torch.nn.Module):
 
@@ -91,8 +90,7 @@ class ReNetwork(torch.nn.Module):
 
     def forward(self, state):
         return self.fc(state)
-        pass
-
+    
     def Train(self,env):
         self.train()
         optimizer = torch.optim.Adam(self.parameters(), lr=5e-3)
@@ -123,6 +121,8 @@ class ReNetwork(torch.nn.Module):
                 test_result = sum([env.Play(self, False)[-1] for _ in range(20)]) / 20
                 print(f'Epoch {epoch} Loss {loss.item():.4f} Test result {test_result}')
         pass
+
+    pass
 
 def main():
     env = ENV_CartPole()

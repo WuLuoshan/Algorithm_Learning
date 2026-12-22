@@ -21,7 +21,6 @@ class ENV_CartPole(gymnasium.Wrapper):
         state, _ = self.env.reset()
         self.step_n = 0
         return state
-        pass
 
     def Step(self, action):
         state, reward, terminated, truncated, info = self.env.step(action)
@@ -33,7 +32,6 @@ class ENV_CartPole(gymnasium.Wrapper):
             reward = -1000
 
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -69,7 +67,8 @@ class ENV_CartPole(gymnasium.Wrapper):
                 display.clear_output(wait=True)
                 self.Show()
         return data, reward_sum
-        pass
+    
+    pass
 
 class Pool:
 
@@ -79,12 +78,9 @@ class Pool:
 
     def __len__(self):
         return len(self.pool)
-        pass
 
     def __getitem__(self, i):
         return self.pool[i]
-        pass
-
 
     def Update(self,model, env):
         old_len = len(self.pool)
@@ -101,7 +97,8 @@ class Pool:
         next_state = torch.FloatTensor([i[3] for i in data]).reshape(-1, 4)
         over = torch.FloatTensor([i[4] for i in data]).reshape(-1, 1)
         return state, action, reward, next_state, over
-        pass
+
+    pass
 
 class DuelingNetwork(torch.nn.Module):
 
@@ -122,7 +119,8 @@ class DuelingNetwork(torch.nn.Module):
         value_state = self.fc_state(state)
         value_action = self.fc_action(state)
         return value_state + value_action - value_action.mean(-1, True)
-        pass
+    
+    pass
 
 class DQNN_Agent:
 
@@ -155,6 +153,8 @@ class DQNN_Agent:
                 test_result = sum(env.Play(self.model, False)[-1] for _ in range(20)) / 20
                 print(f'Epoch: {epoch}, Pool Size: {len(pool)}, Loss: {loss.item():.4f}, Test Result: {test_result}')
         pass
+
+    pass
 
 def main():
     env = ENV_CartPole()

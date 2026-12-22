@@ -21,7 +21,6 @@ class ENV_CartPole(gymnasium.Wrapper):
         state, _ = self.env.reset()
         self.step_n = 0
         return state
-        pass
 
     def Step(self, action):
         state, reward, terminated, truncated, info = self.env.step(action)
@@ -33,7 +32,6 @@ class ENV_CartPole(gymnasium.Wrapper):
             reward = -1000
 
         return state, reward, over
-        pass
 
     def Show(self):
         frame = self.env.render()
@@ -73,7 +71,8 @@ class ENV_CartPole(gymnasium.Wrapper):
         actions = torch.LongTensor(actions).reshape(-1, 1)
         rewards = torch.FloatTensor(rewards).reshape(-1, 1)
         return states, actions, rewards, rewards.sum().item()
-        pass
+    
+    pass
 
 class ReNetwork(torch.nn.Module):
 
@@ -99,7 +98,6 @@ class ReNetwork(torch.nn.Module):
         if self.action:
             state = self.softmax(state)
         return state
-        pass
 
     def Train(self, state, action, value, baseline):
         if not self.action:
@@ -119,7 +117,8 @@ class ReNetwork(torch.nn.Module):
             self.optimizer.step()
             self.optimizer.zero_grad()
             return loss.item()
-        pass
+        
+    pass
 
 class Strategy_Agent:
 
@@ -149,8 +148,9 @@ class Strategy_Agent:
             if epoch % 100 == 0:
                 test_result = sum([env.Play(self.model_action, False)[-1] for _ in range(20)]) / 20
                 print(f'Epoch {epoch} Loss {loss:.4f} Test result {test_result}')
-        
         pass
+
+    pass
 
 def main():
     env = ENV_CartPole()
